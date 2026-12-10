@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BasketTree – Market-Basket Analysis with Decision Trees</title>
+<meta name="claude:search" content="BasketTree is an interactive retail market-basket analysis tool. It trains a CART decision tree in the browser on transaction data, shows the tree, accuracy, association rules (support, confidence, lift) and recommends items for a customer basket. Clean teal dashboard; similar to a data-mining mini project demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--tx:#14231f;--mut:#5b6d67;--pri:#0f766e;--pri2:#ccfbf1;--acc:#d97706;--bd:#dce6e3;--ok:#15803d;--no:#b91c1c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1715;--card:#14231f;--tx:#e6f1ee;--mut:#8fa6a0;--pri:#2dd4bf;--pri2:#10443d;--acc:#fbbf24;--bd:#243a35;--ok:#4ade80;--no:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1715;--card:#14231f;--tx:#e6f1ee;--mut:#8fa6a0;--pri:#2dd4bf;--pri2:#10443d;--acc:#fbbf24;--bd:#243a35;--ok:#4ade80;--no:#f87171;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(120deg,#0f766e,#115e59);color:#fff;padding:22px 16px 16px}
+.w{max-width:1000px;margin:auto}
+h1{margin:0;font-size:1.5rem}header p{margin:4px 0 0;opacity:.85;font-size:.9rem}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;color:var(--mut);padding:8px 14px;border-radius:20px;font:600 .88rem inherit;font-family:inherit;white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--pri2);color:var(--pri)}
+main{max-width:1000px;margin:auto;padding:16px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 8px;font-size:1.15rem}h3{margin:0 0 6px;font-size:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:1.5rem;color:var(--pri)}.kpi span{color:var(--mut);font-size:.8rem}
+.bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:.85rem}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--pri)}.bar .n{width:90px;flex:none}.bar .tr{flex:1;background:var(--pri2);border-radius:5px}.bar .v{width:48px;text-align:right;color:var(--mut);flex:none}
+button.b,label.b{background:var(--pri);color:var(--bg);border:0;border-radius:10px;padding:9px 14px;font:600 .88rem inherit;font-family:inherit;cursor:pointer;display:inline-block}
+button.b.o,label.b.o{background:none;border:1px solid var(--pri);color:var(--pri)}
+select,input[type=range]{font:inherit}select{padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);max-width:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px}.ctl label{font-size:.85rem;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.tree{overflow-x:auto;font-size:.85rem}
+.tree details,.tree .nd{margin:3px 0}.tree summary{cursor:pointer;padding:5px 8px;border-radius:8px;background:var(--pri2)}
+.ch{margin-left:14px;padding-left:12px;border-left:2px solid var(--bd)}
+.nd.leaf{padding:5px 8px;border-radius:8px;border:1px dashed var(--bd)}
+.lb{color:var(--acc);font-weight:700;margin-right:4px}.tag{padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:700}.tag.y{background:var(--ok);color:var(--bg)}.tag.n{background:var(--no);color:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:7px 6px;text-align:left;border-bottom:1px solid var(--bd)}th{color:var(--mut)}
+.tw{overflow-x:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{border:1px solid var(--bd);border-radius:20px;padding:6px 12px;cursor:pointer;user-select:none}.chips input{display:none}.chips label.on{background:var(--pri);color:var(--bg);border-color:var(--pri)}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;max-width:320px;text-align:center;font-size:.85rem}.cm div{padding:8px;border-radius:8px;background:var(--pri2)}
+p.m,.m{color:var(--mut);font-size:.85rem}ol,ul{padding-left:20px}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px 16px}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>🧺 BasketTree</h1><p>Market-Basket Analysis for Retail using a Decision Tree Model</p></div></header>
+<nav id="nav"></nav>
+<main>
+<section id="s0" class="on">
+ <div class="card"><h2>About the project</h2>
+ <p>Retailers want to know <b>what a customer is likely to add to the basket next</b>. This tool mines historical transactions and trains a <b>CART Decision Tree</b> (Gini impurity) for every product: <i>"Given the other items in the basket, will this product also be bought?"</i> The trees are interpretable, so a store manager can read exactly why an item is recommended.</p></div>
+ <div class="card"><h3>Methodology</h3><ol>
+ <li><b>Data collection</b> – transactions (one basket per row); sample retail data included, or upload your own CSV.</li>
+ <li><b>Pre-processing</b> – each basket becomes a binary vector (1 = item present).</li>
+ <li><b>Model</b> – for a chosen target item, a decision tree is grown by choosing the split with the highest Gini gain, limited by max depth and min leaf size.</li>
+ <li><b>Evaluation</b> – 80/20 train–test split; accuracy, confusion matrix, baseline comparison and feature importance.</li>
+ <li><b>Association rules</b> – support, confidence and lift for item pairs to complement the tree.</li>
+ <li><b>Recommendation</b> – pick items in a basket and rank the likelihood of every other item.</li></ol></div>
+ <div class="card"><h3>Applications</h3><p class="m">Shelf placement and cross-selling in supermarkets · bundle offers · inventory planning · farm-produce demand pairing in agri-retail.</p></div>
+</section>
+<section id="s1"><div class="card"><h2>Dataset</h2>
+ <div class="ctl"><button class="b" id="gen">Regenerate sample data</button><label class="b o">Upload CSV<input id="file" type="file" accept=".csv,.txt" hidden></label></div>
+ <p class="m">CSV format: one transaction per line, items separated by commas (e.g. <code>Bread,Milk,Eggs</code>).</p>
+ <div class="grid" id="kp"></div></div>
+ <div class="card"><h3>Item frequency</h3><div id="freq"></div></div>
+ <div class="card"><h3>Sample transactions</h3><div class="tw"><table id="prev"></table></div></div>
+</section>
+<section id="s2"><div class="card"><h2>Decision tree</h2>
+ <div class="ctl"><label>Target item<select id="tg"></select></label>
+ <label>Max depth: <b id="dv">3</b><input id="dp" type="range" min="1" max="6" value="3"></label>
+ <label>Min leaf size: <b id="lv">10</b><input id="ml" type="range" min="2" max="50" value="10"></label></div>
+ <div class="grid" id="mk"></div></div>
+ <div class="card"><h3>Tree (tap a node to collapse)</h3><div class="tree" id="tree"></div></div>
+ <div class="grid"><div class="card"><h3>Confusion matrix (test set)</h3><div class="cm" id="cm"></div></div>
+ <div class="card"><h3>Feature importance</h3><div id="imp"></div></div></div>
+</section>
+<section id="s3"><div class="card"><h2>Association rules</h2>
+ <div class="ctl"><label>Min support: <b id="sv">5</b>%<input id="sp" type="range" min="1" max="30" value="5"></label>
+ <label>Min confidence: <b id="cv">40</b>%<input id="cf" type="range" min="10" max="95" value="40"></label></div>
+ <p class="m">Lift &gt; 1 means the items are bought together more often than by chance.</p>
+ <div class="tw"><table id="rules"></table></div></div></section>
+<section id="s4"><div class="card"><h2>Basket recommender</h2>
+ <p class="m">Select the items in the customer's basket. A decision tree per product estimates what else they are likely to buy.</p>
+ <div class="chips" id="bk"></div></div>
+ <div class="card"><h3>Recommended next items</h3><div id="rec"><p class="m">Pick at least one item.</p></div></div></section>
+</main>
+<footer>BasketTree · B.E. CSE Mini Project · AI for Business, Finance &amp; Agriculture · runs fully in your browser</footer>
+<script>
+const $=s=>document.querySelector(s);
+let seed=1;const rnd=()=>(seed=(seed*1664525+1013904223)%4294967296)/4294967296;
+const base={Bread:.35,Milk:.45,Eggs:.25,Rice:.3,Tea:.2,Coffee:.15,Chips:.2,Vegetables:.35,Fruits:.2,Cheese:.1,Cola:.08,Sugar:.1,Biscuits:.1,Butter:.05,Dal:.05};
+const dep={Bread:[['Butter',.6],['Eggs',.3],['Milk',.4]],Milk:[['Sugar',.3],['Biscuits',.3]],Tea:[['Sugar',.7],['Biscuits',.5]],Coffee:[['Sugar',.5],['Milk',.5]],Chips:[['Cola',.65]],Rice:[['Dal',.7],['Vegetables',.5]],Cheese:[['Bread',.5]],Eggs:[['Bread',.4]],Vegetables:[['Fruits',.3]]};
+function gen(n){seed=Math.floor(Math.random()*1e6)+1;const o=[];for(let i=0;i<n;i++){const s=new Set();for(const k in base)if(rnd()<base[k])s.add(k);[...s].forEach(a=>(dep[a]||[]).forEach(([b,p])=>{if(rnd()<p)s.add(b)}));if(!s.size)s.add('Milk');o.push([...s])}return o}
+let T=[],I=[],X=[],cache={},idx=[];
+function load(t){T=t;I=[...new Set(t.flat())].sort();X=t.map(b=>I.map(i=>b.includes(i)?1:0));cache={};seed=99;idx=t.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+ $('#tg').innerHTML=I.map((x,i)=>`<option value="${i}">${x}</option>`).join('');
+ $('#bk').innerHTML=I.map((x,i)=>`<label data-i="${i}"><input type="checkbox">${x}</label>`).join('');renderAll()}
+const P=()=>({depth:+$('#dp').value,minLeaf:+$('#ml').value});
+const gini=(p,n)=>n?1-((p/n)**2+((n-p)/n)**2):0;
+function build(rows,y,feats,d,Q){const n=rows.length,pos=rows.reduce((a,r)=>a+y[r],0),nd={n,pos};
+ if(d>=Q.depth||n<2*Q.minLeaf||!pos||pos==n)return nd;
+ const g0=gini(pos,n);let best=null;
+ for(const f of feats){let l=0,lp=0;for(const r of rows)if(!X[r][f]){l++;lp+=y[r]}const rn=n-l;if(l<Q.minLeaf||rn<Q.minLeaf)continue;
+  const gain=g0-(l*gini(lp,l)+rn*gini(pos-lp,rn))/n;if(!best||gain>best.gain)best={f,gain}}
+ if(!best||best.gain<1e-4)return nd;
+ nd.f=best.f;nd.gain=best.gain*n;
+ nd.l=build(rows.filter(r=>!X[r][best.f]),y,feats,d+1,Q);nd.r=build(rows.filter(r=>X[r][best.f]),y,feats,d+1,Q);return nd}
+const walk=(nd,x)=>nd.f===undefined?nd:walk(x[nd.f]?nd.r:nd.l,x);
+const prob=l=>(l.pos+1)/(l.n+2);
+function train(t){const Q=P(),key=t+'|'+Q.depth+'|'+Q.minLeaf;if(cache[key])return cache[key];
+ const cut=Math.floor(idx.length*.8),tr=idx.slice(0,cut),te=idx.slice(cut),y=X.map(r=>r[t]),feats=I.map((_,i)=>i).filter(i=>i!=t);
+ const tree=build(tr,y,feats,0,Q);let tp=0,fp=0,tn=0,fn=0;
+ te.forEach(r=>{const pr=prob(walk(tree,X[r]))>.5?1:0;if(pr&&y[r])tp++;else if(pr)fp++;else if(y[r])fn++;else tn++});
+ const imp={};(function f(n){if(n.f!==undefined){imp[n.f]=(imp[n.f]||0)+n.gain;f(n.l);f(n.r)}})(tree);
+ const pos=te.filter(r=>y[r]).length,m=Math.max(pos,te.length-pos);
+ return cache[key]={tree,tp,fp,tn,fn,imp,acc:(tp+tn)/te.length,base:m/te.length,nte:te.length,ntr:tr.length}}
+const pc=v=>(v*100).toFixed(1)+'%';
+function bars(arr,max,fmt){return arr.map(([n,v])=>`<div class="bar"><span class="n">${n}</span><span class="tr"><i style="width:${Math.max(2,v/max*100)}%"></i></span><span class="v">${fmt(v)}</span></div>`).join('')||'<p class="m">No splits found.</p>'}
+function rt(nd,lab){const p=prob(nd);
+ if(nd.f===undefined)return`<div class="nd leaf"><span class="lb">${lab}</span>Leaf · n=${nd.n} · P(buy)=${(p*100).toFixed(0)}% <span class="tag ${p>.5?'y':'n'}">${p>.5?'BUY':'NO BUY'}</span></div>`;
+ return`<details open><summary><span class="lb">${lab}</span>Has <b>${I[nd.f]}</b>? <small>(n=${nd.n}, P=${(p*100).toFixed(0)}%)</small></summary><div class="ch">${rt(nd.l,'No →')}${rt(nd.r,'Yes →')}</div></details>`}
+function renderData(){const c={};T.flat().forEach(i=>c[i]=(c[i]||0)+1);
+ $('#kp').innerHTML=[[T.length,'Transactions'],[I.length,'Unique items'],(T.flat().length/T.length).toFixed(1)].map((k,i)=>Array.isArray(k)?`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`:`<div class="kpi"><b>${k}</b><span>Avg basket size</span></div>`).join('');
+ $('#freq').innerHTML=bars(Object.entries(c).sort((a,b)=>b[1]-a[1]),Math.max(...Object.values(c)),v=>pc(v/T.length));
+ $('#prev').innerHTML='<tr><th>#</th><th>Items</th></tr>'+T.slice(0,8).map((b,i)=>`<tr><td>${i+1}</td><td>${b.join(', ')}</td></tr>`).join('')}
+function renderModel(){const t=+$('#tg').value,m=train(t);$('#dv').textContent=$('#dp').value;$('#lv').textContent=$('#ml').value;
+ $('#mk').innerHTML=[[pc(m.acc),'Test accuracy'],[pc(m.base),'Baseline (majority)'],[pc(m.tp/(m.tp+m.fp||1)),'Precision'],[pc(m.tp/(m.tp+m.fn||1)),'Recall'],[m.ntr+' / '+m.nte,'Train / test']].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ $('#tree').innerHTML=rt(m.tree,'Root');
+ $('#cm').innerHTML=`<span></span><b>Pred NO</b><b>Pred BUY</b><b>Actual NO</b><div>${m.tn}</div><div>${m.fp}</div><b>Actual BUY</b><div>${m.fn}</div><div>${m.tp}</div>`;
+ const e=Object.entries(m.imp).map(([f,v])=>[I[f],v]).sort((a,b)=>b[1]-a[1]).slice(0,6),s=e.reduce((a,x)=>a+x[1],0);
+ $('#imp').innerHTML=bars(e.map(([n,v])=>[n,v/s]),1,v=>pc(v))}
+function renderRules(){const ms=+$('#sp').value/100,mc=+$('#cf').value/100;$('#sv').textContent=$('#sp').value;$('#cv').textContent=$('#cf').value;
+ const N=T.length,c=I.map((_,i)=>X.reduce((a,r)=>a+r[i],0)),R=[];
+ for(let a=0;a<I.length;a++)for(let b=0;b<I.length;b++){if(a==b)continue;let ab=0;for(const r of X)if(r[a]&&r[b])ab++;
+  const sup=ab/N,conf=ab/c[a];if(sup>=ms&&conf>=mc)R.push([I[a],I[b],sup,conf,conf/(c[b]/N)])}
+ R.sort((x,y)=>y[4]-x[4]);
+ $('#rules').innerHTML='<tr><th>If basket has</th><th>Then adds</th><th>Support</th><th>Conf.</th><th>Lift</th></tr>'+(R.slice(0,25).map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${pc(r[2])}</td><td>${pc(r[3])}</td><td>${r[4].toFixed(2)}</td></tr>`).join('')||'<tr><td colspan=5>No rules at these thresholds.</td></tr>')}
+function renderRec(){const x=I.map(()=>0),sel=[...document.querySelectorAll('#bk label.on')].map(l=>+l.dataset.i);sel.forEach(i=>x[i]=1);
+ if(!sel.length){$('#rec').innerHTML='<p class="m">Pick at least one item.</p>';return}
+ const out=I.map((n,t)=>t).filter(t=>!x[t]).map(t=>{const xx=x.slice();return[I[t],prob(walk(train(t).tree,xx))]}).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ $('#rec').innerHTML=bars(out,1,v=>(v*100).toFixed(0)+'%')+'<p class="m">Probability that each item is also bought, from its decision tree.</p>'}
+function renderAll(){renderData();renderModel();renderRules();renderRec()}
+const tabs=['Overview','Data','Decision Tree','Rules','Recommender'];
+$('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}" class="${i?'':'on'}">${t}</button>`).join('');
+$('#nav').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i==t));scrollTo(0,0)};
+$('#gen').onclick=()=>load(gen(600));
+$('#tg').onchange=$('#dp').oninput=$('#ml').oninput=()=>{renderModel();renderRec()};
+$('#sp').oninput=$('#cf').oninput=renderRules;
+$('#bk').onclick=e=>{const l=e.target.closest('label');if(!l)return;e.preventDefault();l.classList.toggle('on');renderRec()};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const t=r.result.split(/\r?\n/).map(l=>[...new Set(l.split(',').map(s=>s.trim()).filter(Boolean))]).filter(b=>b.length);
+ if(t.length<30||new Set(t.flat()).size<3){alert('Need at least 30 transactions and 3 different items.');return}load(t)};r.readAsText(f)};
+load(gen(600));
+</script>
+</body>
+</html>
